@@ -1,6 +1,6 @@
 # Image to ASCII
 
-A personal, unbranded image-to-ASCII converter with a black-and-white interface. Images are processed in your browser; there are no API keys, accounts, server uploads (the optional background remover fetches its model weights once from Hugging Face), third-party fonts, or analytics.
+A personal, unbranded image-to-ASCII converter with a black-and-white interface. Images are processed in your browser; there are no API keys, accounts, server uploads (the optional background remover fetches its model weights once from Hugging Face), externally hosted fonts, or analytics.
 
 ## Run locally
 
@@ -56,3 +56,5 @@ Unit tests cover luminance mapping, aspect ratios, bounded grids, animation retu
 `src/conversion.ts` decodes and samples images. `rendering.ts` paints the grid. `animation.ts` handles character physics. `player.ts` manages pointer input and render lifecycle, including visibility pauses. `exports.ts` shares the same renderer and player with standalone downloads. `main.tsx` provides the React interface; `sample.ts` generates the sample image.
 
 See [AUDIT.md](AUDIT.md) for findings, measurements, and verification limits.
+
+The interface uses a self-hosted Manrope variable font. Button feedback and panel transitions use short CSS animations and respect reduced-motion preferences.
