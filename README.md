@@ -60,3 +60,9 @@ See [AUDIT.md](AUDIT.md) for findings, measurements, and verification limits.
 The interface uses a self-hosted Manrope variable font. Button feedback and panel transitions use short CSS animations and respect reduced-motion preferences.
 
 The visual treatment follows a restrained paper interface: lowercase text controls, stacked section navigation, and muted inactive choices. The corner number indicates the current panel (1 Image, 2 Style, 3 Motion).
+
+## License
+
+The application source is licensed under the [MIT License](LICENSE), copyright © 2026 Dhruv Pradeep.
+
+Third-party dependencies and downloaded model weights retain their respective licenses. The bundled Manrope font is licensed under the [SIL Open Font License 1.1](public/licenses/Manrope-OFL.txt); its notice is included in the deployed site.
