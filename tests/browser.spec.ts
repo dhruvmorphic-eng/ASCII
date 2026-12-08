@@ -14,6 +14,7 @@ test('preview, animation, controls, and all downloads', async ({ page }, info) =
   await page.mouse.move(0,0); await page.getByRole('button',{name:'Static', exact:true}).click();
   expect(await canvas.evaluate((c: HTMLCanvasElement) => c.toDataURL())).toBe(still);
   await expect(page.locator('select')).toHaveCount(0);
+  await page.getByRole('button',{name:'Style',exact:true}).click();
   await page.getByLabel('Invert tones', {exact:true}).check();
   await page.getByRole('button',{name:'Binary 01'}).click();
   await expect(page.getByRole('button',{name:'Binary 01'})).toHaveAttribute('aria-pressed','true');
@@ -57,4 +58,45 @@ test('paste, drop, and touch pointer input', async ({page}) => {
   await expect(page.locator('.filename')).toHaveText('dropped.svg');
   await page.getByRole('button',{name:'Interactive',exact:true}).click(); const c = page.locator('canvas'); const before = await c.evaluate((c:HTMLCanvasElement)=>c.toDataURL()); const b = (await c.boundingBox())!;
   await c.dispatchEvent('pointermove',{pointerType:'touch',buttons:1,clientX:b.x+b.width/2,clientY:b.y+b.height/2}); await page.waitForTimeout(150); expect(await c.evaluate((c:HTMLCanvasElement)=>c.toDataURL())).not.toBe(before);
+});
+test('panels keep export visible without scrolling, and hex typing is stable', async ({page}) => {
+  const requests:string[]=[];page.on('request',r=>requests.push(r.url())); await page.goto('/');
+  for(const [width,height] of [[1366,768],[390,844]]) {
+    await page.setViewportSize({width,height});
+    for(const name of ['Image','Style','Motion']) {
+      await page.getByRole('button',{name,exact:true}).click();
+      const layout=await page.evaluate(()=>{const p=document.querySelector('.settings-content')!; const b=document.querySelector('.export-section')!.getBoundingClientRect();return {overflow:document.documentElement.scrollHeight-innerHeight,panelOverflow:p.scrollHeight-p.clientHeight,exportBottom:b.bottom,height:innerHeight};});
+      expect(layout.overflow).toBe(0);expect(layout.panelOverflow).toBeLessThanOrEqual(1);expect(layout.exportBottom).toBeLessThanOrEqual(layout.height);
+    }
+  }
+  await page.getByRole('button',{name:'Style',exact:true}).click();
+  const color=page.getByLabel('Output color code'); await color.fill(''); await color.pressSequentially('#aabbcc'); await expect(color).toHaveValue('#aabbcc'); await color.press('Enter'); await expect(page.getByLabel('Pick output color')).toHaveValue('#aabbcc');
+  await color.fill('#123');await color.press('Enter');await expect(color).toHaveValue('#112233');
+  await color.fill('#ff0000');await color.press('Escape');await color.press('Tab');await expect(color).toHaveValue('#112233');
+  expect(requests.some(url=>/transformers|\.wasm|huggingface|subject.worker/.test(url))).toBe(false);
+});
+test('subject selection lifecycle with a deterministic worker', async ({page}) => {
+  await page.addInitScript(()=>{
+    class TestWorker {
+      onmessage:((e:{data:unknown})=>void)|null=null; onerror=null; stopped=false; image:ImageData|null=null;
+      postMessage(data:any){ if(data.type==='start')this.image=data.image;setTimeout(()=>{if(this.stopped)return;let result=null;if(data.type==='segment'&&data.points.length){const {width,height}=this.image!;const mask=new Uint8Array(width*height);for(let y=Math.floor(height*.3);y<height*.7;y++)for(let x=Math.floor(width*.3);x<width*.7;x++)mask[y*width+x]=1;result={width,height,data:mask};}this.onmessage?.({data:{id:data.id,result}});},data.type==='start'?300:150); }
+      terminate(){this.stopped=true;}
+    }
+    (window as any).Worker=TestWorker;
+  });
+  await page.goto('/'); await page.getByRole('button',{name:'Remove background',exact:true}).click();
+  await expect(page.getByRole('button',{name:'Download PNG'})).toBeDisabled();
+  await page.getByRole('button',{name:'Cancel',exact:true}).click(); await expect(page.locator('.pick-canvas')).toHaveCount(0);
+  await page.getByRole('button',{name:'Remove background',exact:true}).click();await expect(page.locator('.pick-status')).toHaveText('Click the subject in the preview');
+  await page.locator('.pick-canvas').focus();await page.locator('.pick-canvas').press('Enter');await expect(page.getByRole('button',{name:'Keep subject'})).toBeEnabled();
+  await page.getByRole('button',{name:'Keep subject'}).click(); await expect(page.getByRole('button',{name:/Show full image/})).toBeVisible();
+  await page.getByRole('button',{name:'Change selection'}).click();await page.getByRole('button',{name:'Undo click'}).click();await expect(page.getByRole('button',{name:'Keep subject'})).toBeDisabled();await page.getByRole('button',{name:'Cancel',exact:true}).click();
+  await page.getByRole('button',{name:'Try sample'}).click();await expect(page.getByRole('button',{name:'Remove background',exact:true})).toBeVisible();
+});
+test('model startup failure leaves conversion and export usable', async ({page}) => {
+  await page.route(/subject\.worker(?:-.*\.js|\.ts)/,route=>route.abort());
+  await page.goto('/');await page.getByRole('button',{name:'Remove background',exact:true}).click();
+  await expect(page.getByRole('alert')).toContainText('Couldn’t load the subject tool');
+  await expect(page.locator('.pick-canvas')).toHaveCount(0);await expect(page.getByRole('button',{name:'Download PNG'})).toBeEnabled();
+  await page.getByRole('button',{name:'Dismiss error'}).click();await page.getByRole('button',{name:'Style',exact:true}).click();await page.getByRole('button',{name:'Binary 01'}).click();await expect(page.getByRole('button',{name:'Binary 01'})).toHaveAttribute('aria-pressed','true');
 });

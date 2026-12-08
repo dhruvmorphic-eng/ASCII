@@ -21,12 +21,19 @@ export function characterFor(r: number, g: number, b: number, settings: Settings
   const chars = charsets[settings.charset];
   return chars[Math.round(value * (chars.length - 1))];
 }
+// Reuse the sampled pixels when only tone, character set, or ink changes.
+const sampleCache = new WeakMap<object, { cols: number; rows: number; pixels: Uint8ClampedArray }>();
 export function convert(source: CanvasImageSource, width: number, height: number, settings: Settings): Grid {
   const { cols, rows } = dimensions(width, height, settings.density);
-  const canvas = document.createElement('canvas'); canvas.width = cols; canvas.height = rows;
-  const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
-  ctx.clearRect(0, 0, cols, rows); ctx.drawImage(source, 0, 0, cols, rows);
-  const pixels = ctx.getImageData(0, 0, cols, rows).data;
+  let sample = sampleCache.get(source as object);
+  if (!sample || sample.cols !== cols || sample.rows !== rows) {
+    const canvas = document.createElement('canvas'); canvas.width = cols; canvas.height = rows;
+    const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
+    ctx.drawImage(source, 0, 0, cols, rows);
+    sample = { cols, rows, pixels: ctx.getImageData(0, 0, cols, rows).data };
+    sampleCache.set(source as object, sample);
+  }
+  const pixels = sample.pixels;
   const cellW = 8, cellH = 16;
   // Composite onto black for tone; mostly transparent cells (e.g. a removed background) stay empty even when inverted.
   const glyphs = Array.from({ length: cols * rows }, (_, i) => {

@@ -7,6 +7,7 @@ export function step(grid: Grid, positions: Float32Array, pointer: { x: number; 
   const dt = Math.min(2, Math.max(0.1, delta / 16.667));
   let moving = false;
   grid.glyphs.forEach((g, i) => {
+    if (g.char === ' ') return;
     const j = i * 4; let ax = (g.x - positions[j]) * 0.035, ay = (g.y - positions[j + 1]) * 0.035;
     if (pointer) {
       const dx = positions[j] + grid.cellW / 2 - pointer.x, dy = positions[j + 1] + grid.cellH / 2 - pointer.y;

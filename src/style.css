@@ -39,3 +39,29 @@ h2,.section-heading{margin-bottom:12px}
 .pick-actions{display:flex;justify-content:space-between;margin-top:10px}
 .pick-actions .text-button:disabled{opacity:.35;cursor:default}
 .reselect{margin-top:8px}
+/* One workspace, three focused panels, and an always-visible export area. */
+.controls{display:flex;flex-direction:column;overflow:hidden;padding-right:0}
+.settings-nav{display:flex;gap:4px;flex-shrink:0;margin-bottom:12px;border-bottom:1px solid #282828}
+.settings-nav button{flex:1;border:0;border-bottom:1px solid transparent;border-radius:0;padding:9px 0;color:#888;font-size:12px}
+.settings-nav button[aria-pressed=true]{border-bottom-color:#fff;color:#fff}
+.settings-nav button:hover{background:#151515}
+.settings-content{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#444 transparent;padding:2px 5px 8px}
+.settings-content>[hidden]{display:none}
+.settings-content>.control-section{padding:12px 0}
+.settings-content>.control-section:first-child{padding-top:0}
+.export-section{flex-shrink:0;border-top:1px solid #333!important;padding:14px 5px 0!important;background:#080808}
+.export-section h2{display:none}
+.character-buttons{grid-template-columns:1fr 1fr;gap:6px}
+.character-buttons button{flex-direction:column;align-items:start;gap:6px;padding:9px 7px;font-size:11px}
+.control-section h2,.section-heading{margin-bottom:10px}
+.settings-content .slider-field{margin-top:12px}
+.settings-content .slider-field>span{margin-bottom:10px}
+.color-field input[aria-invalid=true]{border-color:#aaa;outline:1px dashed #aaa}
+.color-field input[type=text]:focus-visible{outline:2px solid #fff;outline-offset:2px}
+button{transition:background-color .12s,border-color .12s,color .12s}
+button:disabled{cursor:not-allowed}
+.subject-toggle{margin-top:14px}
+.pick-canvas:focus-visible{outline:1px solid #fff;outline-offset:3px}
+@media(max-width:740px){.workspace{grid-template-rows:minmax(0,34fr) minmax(0,66fr);gap:12px}.settings-nav{margin-bottom:7px}.settings-nav button{padding:9px 0}.settings-content>.control-section{padding:8px 0}.settings-content .slider-field{margin-top:10px}.settings-content .slider-field>span{margin-bottom:8px}.export-section{padding-top:10px!important}.export-help{margin:6px 0 8px}.export-options button{padding:7px}.download{padding:10px 12px}.character-buttons button{flex-direction:row;align-items:center;padding:9px}.color-field input[type=color]{height:30px}.settings-content .help{font-size:10px}.preview-help{display:block;margin-top:6px;font-size:10px;line-height:1.4}.checkbox-label{margin-top:12px}.settings-content h2,.section-heading{margin-bottom:8px}}
+@media(prefers-reduced-motion:reduce){button{transition:none}}
+@media(max-width:740px){.settings-content>.control-section{padding:6px 0}.settings-content .help{margin-top:5px}.pick-canvas{touch-action:manipulation}}
