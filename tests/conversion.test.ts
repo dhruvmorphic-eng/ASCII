@@ -1,0 +1,13 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { dimensions, characterFor } from '../src/conversion.ts';
+import { defaults } from '../src/types.ts';
+import { createPositions, step } from '../src/animation.ts';
+import { textOutput, htmlOutput } from '../src/exports.ts';
+const grid = { cols: 2, rows: 2, width: 16, height: 32, cellW: 8, cellH: 16, background: '#101113', glyphs: [{ char: 'A', color: '#fff', x: 0, y: 0 }, { char: ' ', color: '#fff', x: 8, y: 0 }, { char: 'B', color: '#fff', x: 0, y: 16 }, { char: '@', color: '#fff', x: 8, y: 16 }] };
+test('tonal mapping handles black, white, inversion, and brightness', () => { assert.equal(characterFor(0, 0, 0, defaults), ' '); assert.equal(characterFor(255, 255, 255, defaults), '@'); assert.equal(characterFor(0, 0, 0, { ...defaults, invert: true }), '@'); assert.equal(characterFor(128, 128, 128, { ...defaults, brightness: -100 }), ' '); });
+test('grid respects aspect ratio and maximum character budget', () => { for (const [w,h] of [[1000,500],[500,1000],[1,1],[10,100000],[100000,10],[8000,6000],[1,1000000]]) { const d = dimensions(w,h,220); assert.ok(d.cols * d.rows <= 24000); assert.ok(d.cols >= 1 && d.rows >= 1); if (w/h < 10 && w/h > .1) assert.ok(Math.abs(d.cols * 8 / (d.rows * 16) - w/h) < .05); } });
+test('characters scatter, remain finite at pointer center, and return', () => { const p = createPositions(grid); for (let i=0;i<20;i++) step(grid,p,{x:4,y:8},100,65,16.667); assert.notEqual(p[0],0); assert.ok([...p].every(Number.isFinite)); for(let i=0;i<500;i++) step(grid,p,null,100,65,16.667); assert.equal(p[0],0); assert.equal(p[1],0); });
+test('plain text preserves spaces, row widths, and newlines', () => { assert.equal(textOutput(grid), 'A \nB@'); });
+test('HTML embeds animation and data without dependencies or unsafe script text', () => { const html = htmlOutput(grid,defaults); assert.ok(html.includes('prefers-reduced-motion')); assert.ok(html.includes('requestAnimationFrame')); assert.ok(!html.includes('src="http')); const escaped = htmlOutput({...grid,glyphs:[{...grid.glyphs[0],char:'</script>'}]},defaults); assert.ok(escaped.includes('\\u003c/script>')); });
+test('binary output contains only zero, one, and spaces across the tonal range', () => { const result = Array.from({length:256}, (_,n) => characterFor(n,n,n,{...defaults,charset:'binary'})).join(''); assert.match(result,/^[01 ]+$/); assert.ok(result.includes('0') && result.includes('1')); assert.equal(defaults.color,false); assert.equal(defaults.foreground,'#ffffff'); assert.equal(defaults.background,'#000000'); });

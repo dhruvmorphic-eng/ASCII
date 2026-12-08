@@ -1,0 +1,54 @@
+# Image to ASCII
+
+A personal, unbranded image-to-ASCII converter with a black-and-white interface. Images are processed in your browser; there are no API keys, accounts, server uploads, third-party fonts, or analytics.
+
+## Run locally
+
+Requires Node.js 22.12+ (Node 24 recommended).
+
+```sh
+npm ci
+npm run dev
+```
+
+Open the local URL printed by Vite (normally http://127.0.0.1:5173).
+
+## Use
+
+Drop an image anywhere on the page, choose a file, or paste an image from your clipboard. The built-in Saturn sample is generated locally. Adjust density, brightness, contrast, letters and symbols or binary (0/1), or inversion. Switch to Interactive for cursor repulsion and spring return; on touch devices, drag across the artwork. Visitors who prefer reduced motion explicitly enable interaction.
+
+- **PNG:** Static composition, up to 2× render resolution, with an 8192-pixel longest-edge cap.
+- **TXT:** Character grid with preserved spaces and newlines. View in a monospace font; colors are not supported.
+- **HTML:** Self-contained interactive artwork that opens offline. It includes a motion toggle and respects reduced-motion preferences.
+
+JPEG, PNG, WebP, AVIF, GIF and self-contained SVG work when the browser supports decoding them. Animated files are captured as one still frame after decoding, not an animation or necessarily the first frame. RAW, HEIC, and proprietary files may need conversion first. The upload limit is 40 MB. Images are downsampled to a maximum 2400-pixel processing dimension; ASCII grids are limited to 24,000 characters and 1,000 rows. Extreme aspect ratios are approximated by the character grid. Settings and uploads are session-only.
+
+## Production build and free hosting
+
+```sh
+npm run build
+npm run preview
+```
+
+`dist/` is the complete production site. Serve that directory with any static HTTP host. For a hosting service with a free static-site tier, use build command `npm ci && npm run build` and output directory `dist`. No environment variables or backend setup are required. Relative asset paths support deployment under a subdirectory. Hosting plan limits and custom-domain charges are separate; image conversion itself has no per-use cost. The repository contains source and deployment instructions; publishing the site is a separate step.
+
+Open the application through an HTTP server, not by double-clicking `dist/index.html`; ES modules require it. Exported HTML artwork can be double-clicked and works offline.
+
+## Verification
+
+```sh
+npm test
+npm run build
+# Install test browsers once; Chrome is used through its installed channel.
+npx playwright install chrome firefox webkit
+# With the dev server running in another terminal:
+npm run test:browser
+# Or target a running production preview:
+TEST_URL=http://127.0.0.1:4173 npm run test:browser
+```
+
+Unit tests cover luminance mapping, aspect ratios, bounded grids, animation return, plain text formatting, and HTML escaping. Browser tests cover controls, animation, PNG/TXT/HTML downloads, offline exported interaction, SVG uploads at varied dimensions, invalid input, paste, drag-and-drop, touch-pointer behavior, mobile layout, and reduced motion. Browser tests use Chrome, Firefox, and WebKit (the Safari engine); physical iOS/Safari device behavior is not independently certified.
+
+## Structure
+
+`src/conversion.ts` decodes and samples images. `rendering.ts` paints the grid. `animation.ts` handles character physics. `player.ts` manages pointer input and render lifecycle, including visibility pauses. `exports.ts` shares the same renderer and player with standalone downloads. `main.tsx` provides the React interface; `sample.ts` generates the sample image.

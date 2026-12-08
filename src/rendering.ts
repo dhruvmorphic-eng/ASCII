@@ -1,0 +1,10 @@
+import type { Grid } from './types.ts';
+export function renderGrid(ctx: CanvasRenderingContext2D, grid: Grid, positions?: Float32Array) {
+  ctx.fillStyle = grid.background; ctx.fillRect(0, 0, grid.width, grid.height);
+  ctx.font = `${grid.cellH}px monospace`; ctx.textBaseline = 'top';
+  for (let i = 0; i < grid.glyphs.length; i++) {
+    const glyph = grid.glyphs[i]; if (glyph.char === ' ') continue;
+    ctx.fillStyle = glyph.color;
+    ctx.fillText(glyph.char, positions ? positions[i * 4] : glyph.x, positions ? positions[i * 4 + 1] : glyph.y, grid.cellW);
+  }
+}

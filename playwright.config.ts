@@ -1,0 +1,2 @@
+import { defineConfig } from '@playwright/test';
+export default defineConfig({ testDir: './tests', testMatch: '**/*.spec.ts', outputDir: '../../work/test-results', timeout: 30000, use: { baseURL: process.env.TEST_URL || 'http://127.0.0.1:5173', viewport: { width: 1440, height: 1100 } }, projects: [{ name: 'chrome', use: { browserName: 'chromium', channel: 'chrome' } }, { name: 'firefox', use: { browserName: 'firefox' } }, { name: 'webkit', use: { browserName: 'webkit' } }] });
