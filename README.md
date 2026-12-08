@@ -15,7 +15,7 @@ Open the local URL printed by Vite (normally http://127.0.0.1:5173).
 
 ## Use
 
-Drop an image anywhere on the page, choose a file, or paste an image from your clipboard. The built-in Saturn sample is generated locally. Adjust density, brightness, contrast, letters and symbols or binary (0/1), or inversion. Switch to Interactive for cursor repulsion and spring return; on touch devices, drag across the artwork. Visitors who prefer reduced motion explicitly enable interaction.
+Drop an image anywhere on the page, choose a file, or paste an image from your clipboard. The built-in Saturn sample is generated locally. Adjust density, brightness, contrast, letters and symbols or binary (0/1), or inversion. Under **Color**, type any hex code (e.g. `#00ff66`, `0f6`) or use the picker to tint the characters; the default is white on black, and PNG/HTML exports keep the color. Switch to Interactive for cursor repulsion and spring return; on touch devices, drag across the artwork. Visitors who prefer reduced motion explicitly enable interaction.
 
 - **PNG:** Static composition, up to 2× render resolution, with an 8192-pixel longest-edge cap.
 - **TXT:** Character grid with preserved spaces and newlines. View in a monospace font; colors are not supported.

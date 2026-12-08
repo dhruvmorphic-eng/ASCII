@@ -1,5 +1,12 @@
 import type { Grid, Settings } from './types.ts';
 export const charsets = { standard: ' .,:;irsXA253hMHGS#9B&@', binary: ' 01' };
+/** Accepts "#abc", "abc", "#aabbcc" or "aabbcc" (any case); returns "#aabbcc", or null if it isn't a hex color. */
+export function parseHex(input: string) {
+  const hex = input.trim().replace(/^#/, '').toLowerCase();
+  if (/^[0-9a-f]{3}$/.test(hex)) return '#' + hex.split('').map(c => c + c).join('');
+  if (/^[0-9a-f]{6}$/.test(hex)) return '#' + hex;
+  return null;
+}
 export function dimensions(width: number, height: number, density: number) {
   let cols = Math.max(8, Math.min(220, Math.round(density)));
   let rows = Math.max(1, Math.round(cols * height / width * 0.5));
