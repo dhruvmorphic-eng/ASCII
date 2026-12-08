@@ -25,12 +25,13 @@ export function convert(source: CanvasImageSource, width: number, height: number
   const { cols, rows } = dimensions(width, height, settings.density);
   const canvas = document.createElement('canvas'); canvas.width = cols; canvas.height = rows;
   const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
-  ctx.fillStyle = settings.background; ctx.fillRect(0, 0, cols, rows); ctx.drawImage(source, 0, 0, cols, rows);
+  ctx.clearRect(0, 0, cols, rows); ctx.drawImage(source, 0, 0, cols, rows);
   const pixels = ctx.getImageData(0, 0, cols, rows).data;
   const cellW = 8, cellH = 16;
+  // Composite onto black for tone; mostly transparent cells (e.g. a removed background) stay empty even when inverted.
   const glyphs = Array.from({ length: cols * rows }, (_, i) => {
-    const [r, g, b] = pixels.slice(i * 4, i * 4 + 3);
-    return { char: characterFor(r, g, b, settings), color: settings.color ? `rgb(${r},${g},${b})` : settings.foreground, x: (i % cols) * cellW, y: Math.floor(i / cols) * cellH };
+    const a = pixels[i * 4 + 3] / 255, r = Math.round(pixels[i * 4] * a), g = Math.round(pixels[i * 4 + 1] * a), b = Math.round(pixels[i * 4 + 2] * a);
+    return { char: a < 0.5 ? ' ' : characterFor(r, g, b, settings), color: settings.color ? `rgb(${r},${g},${b})` : settings.foreground, x: (i % cols) * cellW, y: Math.floor(i / cols) * cellH };
   });
   return { cols, rows, width: cols * cellW, height: rows * cellH, cellW, cellH, glyphs, background: settings.background };
 }

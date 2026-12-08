@@ -28,3 +28,14 @@ h2,.section-heading{margin-bottom:12px}
 .color-field input[type=text]{flex:1;min-width:0;background:transparent;color:#eee;border:1px solid #333;border-radius:3px;padding:0 10px;font:12px monospace;text-transform:lowercase}
 .color-field input[type=text]:focus{border-color:#888;outline:none}
 .color-field input[aria-invalid=true]{border-color:#a33}
+.subject-toggle{width:100%;margin-top:12px;padding:11px 13px;text-align:left;display:flex;justify-content:space-between;align-items:center;font-size:12px;color:#ddd}
+.subject-toggle span{color:#999}
+.subject-toggle[aria-pressed=true]{background:#eee;border-color:#eee;color:#111}
+.subject-toggle[aria-pressed=true] span{color:#111}
+.canvas-fit{position:relative}
+.pick-canvas{position:absolute;inset:0;width:100%;height:100%;cursor:crosshair}
+.pick-panel{margin-top:12px;border:1px solid #333;border-radius:3px;padding:12px}
+.pick-status{margin:0 0 10px;font-size:12px;color:#ddd}
+.pick-actions{display:flex;justify-content:space-between;margin-top:10px}
+.pick-actions .text-button:disabled{opacity:.35;cursor:default}
+.reselect{margin-top:8px}

@@ -1,6 +1,6 @@
 # Image to ASCII
 
-A personal, unbranded image-to-ASCII converter with a black-and-white interface. Images are processed in your browser; there are no API keys, accounts, server uploads, third-party fonts, or analytics.
+A personal, unbranded image-to-ASCII converter with a black-and-white interface. Images are processed in your browser; there are no API keys, accounts, server uploads (the optional background remover fetches its model weights once from Hugging Face), third-party fonts, or analytics.
 
 ## Run locally
 
@@ -15,7 +15,7 @@ Open the local URL printed by Vite (normally http://127.0.0.1:5173).
 
 ## Use
 
-Drop an image anywhere on the page, choose a file, or paste an image from your clipboard. The built-in Saturn sample is generated locally. Adjust density, brightness, contrast, letters and symbols or binary (0/1), or inversion. Under **Color**, type any hex code (e.g. `#00ff66`, `0f6`) or use the picker to tint the characters; the default is white on black, and PNG/HTML exports keep the color. Switch to Interactive for cursor repulsion and spring return; on touch devices, drag across the artwork. Visitors who prefer reduced motion explicitly enable interaction.
+Drop an image anywhere on the page, choose a file, or paste an image from your clipboard. The built-in Saturn sample is generated locally. Adjust density, brightness, contrast, letters and symbols or binary (0/1), or inversion. **Remove background** keeps only the subject you click (a laptop, a tree, a person): click it in the preview, click more spots to add parts that were missed, then press **Keep subject**. The cut-out is cropped to the subject's outline, and the removed background stays blank in every mode. It uses SlimSAM (Apache-2.0) in the browser via WebGPU, falling back to WebAssembly; your image is never uploaded, and only the ~21 MB model is downloaded once from Hugging Face and cached. Dark subjects on the black background read best with **Invert tones**. Under **Color**, type any hex code (e.g. `#00ff66`, `0f6`) or use the picker to tint the characters; the default is white on black, and PNG/HTML exports keep the color. Switch to Interactive for cursor repulsion and spring return; on touch devices, drag across the artwork. Visitors who prefer reduced motion explicitly enable interaction.
 
 - **PNG:** Static composition, up to 2× render resolution, with an 8192-pixel longest-edge cap.
 - **TXT:** Character grid with preserved spaces and newlines. View in a monospace font; colors are not supported.
