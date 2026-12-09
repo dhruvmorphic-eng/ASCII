@@ -1,8 +1,8 @@
-import type { Grid } from './types.ts';
+import type { Grid, Settings } from './types.ts';
 import { renderGrid } from './rendering.ts';
 import { createPositions, step } from './animation.ts';
 // All dependencies are explicit so this exact player can also run in an offline export.
-export function mountPlayer(canvas: HTMLCanvasElement, grid: Grid, options: { interactive: boolean; radius: number; strength: number }, draw: typeof renderGrid, create: typeof createPositions, advance: typeof step) {
+export function mountPlayer(canvas: HTMLCanvasElement, grid: Grid, options: { interactive: boolean; radius: number; strength: number; motion?: Settings['motion'] }, draw: typeof renderGrid, create: typeof createPositions, advance: typeof step) {
   const ctx = canvas.getContext('2d')!;
   const positions = create(grid);
   let pointer: { x: number; y: number } | null = null;
@@ -10,7 +10,7 @@ export function mountPlayer(canvas: HTMLCanvasElement, grid: Grid, options: { in
   function paint() { ctx.setTransform(canvas.width / grid.width, 0, 0, canvas.height / grid.height, 0, 0); draw(ctx, grid, options.interactive ? positions : undefined); }
   function tick(time: number) {
     frame = 0; if (disposed || !visible || document.hidden) return;
-    const moving = advance(grid, positions, pointer, options.radius, options.strength, last ? time - last : 16.667); last = time; paint();
+    const moving = advance(grid, positions, pointer, options.radius, options.strength, last ? time - last : 16.667, options.motion, time); last = time; paint();
     if (options.interactive && (moving || pointer)) frame = requestAnimationFrame(tick); else last = 0;
   }
   function wake() { if (!disposed && visible && !document.hidden && options.interactive && !frame) { last = 0; frame = requestAnimationFrame(tick); } }

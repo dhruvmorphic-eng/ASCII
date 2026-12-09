@@ -15,3 +15,14 @@ test('binary output contains only zero, one, and spaces across the tonal range',
 test('hex color codes normalize with or without # and short form', async () => { const { parseHex } = await import('../src/conversion.ts'); assert.equal(parseHex('#00FF66'), '#00ff66'); assert.equal(parseHex('ff0000'), '#ff0000'); assert.equal(parseHex('#0f6'), '#00ff66'); assert.equal(parseHex(' abc '), '#aabbcc'); assert.equal(parseHex('#12345'), null); assert.equal(parseHex('red'), null); assert.equal(parseHex('#gggggg'), null); });
 test('subject mask keeps only the clicked region and drops stray specks', async () => { const { keepClicked } = await import('../src/subject.ts'); const w = 6, h = 3; const data = new Uint8Array([1,1,0,0,0,1, 1,1,0,0,0,0, 0,0,0,1,0,0]); const out = keepClicked({ data, width: w, height: h }, [[0, 0]]); assert.deepEqual([...out.data], [1,1,0,0,0,0, 1,1,0,0,0,0, 0,0,0,0,0,0]); const miss = keepClicked({ data, width: w, height: h }, [[3, 0]]); assert.equal(miss.data.reduce((a, b) => a + b, 0), 4); });
 test('fragmented masks do not overflow the argument stack when selecting the largest region', () => { const width = 600, height = 600; const data = Uint8Array.from({length:width*height},(_,i)=>(Math.floor(i/width)+i%width)%2); const selected = keepClicked({width,height,data},[]); assert.equal(selected.data.reduce((sum,n)=>sum+n,0),1); });
+test('custom characters preserve order, ignore non-ASCII, and fall back when empty', () => {
+  const custom={...defaults,charset:'custom' as const,customCharacters:'AZ!'};
+  assert.equal(characterFor(255,255,255,custom),'!');assert.equal(characterFor(0,0,0,custom),' ');
+  assert.equal(characterFor(255,255,255,{...custom,customCharacters:'\n😀'}),'@');
+  const result=Array.from({length:256},(_,v)=>characterFor(v,v,v,custom)).join('');assert.match(result,/^[ AZ!]+$/);
+});
+test('motion presets are distinct, finite, and return after the cursor leaves', () => {
+  const results=[];
+  for(const preset of ['scatter','attract','ripple'] as const){const positions=createPositions(grid);for(let n=0;n<30;n++)step(grid,positions,{x:4,y:8},100,65,16.667,preset,n*16.667);assert.ok([...positions].every(Number.isFinite));results.push(positions[0]);for(let n=0;n<500;n++)step(grid,positions,null,100,65,16.667,preset,n*16.667);assert.equal(positions[0],0);assert.equal(positions[1],0);assert.ok(htmlOutput(grid,{...defaults,motion:preset}).includes(`motion:"${preset}"`));}
+  assert.equal(new Set(results).size,3);
+});

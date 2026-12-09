@@ -14,11 +14,15 @@ export function dimensions(width: number, height: number, density: number) {
   if (rows > 1000) { cols = Math.max(1, Math.round(cols * 1000 / rows)); rows = 1000; }
   return { cols, rows };
 }
-export function characterFor(r: number, g: number, b: number, settings: Settings) {
+export function customRamp(text: string) {
+  const printable = text.replace(/[^\x21-\x7e]/g, '').slice(0, 32);
+  return printable ? ' ' + printable : charsets.standard;
+}
+export function characterFor(r: number, g: number, b: number, settings: Settings, characters?: string) {
   const luminance = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
   let value = Math.min(1, Math.max(0, (luminance - 0.5) * (1 + settings.contrast / 100) + 0.5 + settings.brightness / 100));
   if (settings.invert) value = 1 - value;
-  const chars = charsets[settings.charset];
+  const chars = characters ?? (settings.charset === 'custom' ? customRamp(settings.customCharacters) : charsets[settings.charset]);
   return chars[Math.round(value * (chars.length - 1))];
 }
 // Reuse the sampled pixels when only tone, character set, or ink changes.
@@ -35,10 +39,11 @@ export function convert(source: CanvasImageSource, width: number, height: number
   }
   const pixels = sample.pixels;
   const cellW = 8, cellH = 16;
+  const ramp = settings.charset === 'custom' ? customRamp(settings.customCharacters) : charsets[settings.charset];
   // Composite onto black for tone; mostly transparent cells (e.g. a removed background) stay empty even when inverted.
   const glyphs = Array.from({ length: cols * rows }, (_, i) => {
     const a = pixels[i * 4 + 3] / 255, r = Math.round(pixels[i * 4] * a), g = Math.round(pixels[i * 4 + 1] * a), b = Math.round(pixels[i * 4 + 2] * a);
-    return { char: a < 0.5 ? ' ' : characterFor(r, g, b, settings), color: settings.color ? `rgb(${r},${g},${b})` : settings.foreground, x: (i % cols) * cellW, y: Math.floor(i / cols) * cellH };
+    return { char: a < 0.5 ? ' ' : characterFor(r, g, b, settings, ramp), color: settings.color ? `rgb(${r},${g},${b})` : settings.foreground, x: (i % cols) * cellW, y: Math.floor(i / cols) * cellH };
   });
   return { cols, rows, width: cols * cellW, height: rows * cellH, cellW, cellH, glyphs, background: settings.background };
 }

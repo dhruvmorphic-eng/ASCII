@@ -100,3 +100,20 @@ test('model startup failure leaves conversion and export usable', async ({page})
   await expect(page.locator('.pick-canvas')).toHaveCount(0);await expect(page.getByRole('button',{name:'Download PNG'})).toBeEnabled();
   await page.getByRole('button',{name:'Dismiss error'}).click();await page.getByRole('button',{name:'Style',exact:true}).click();await page.getByRole('button',{name:'Binary 01'}).click();await expect(page.getByRole('button',{name:'Binary 01'})).toHaveAttribute('aria-pressed','true');
 });
+test('custom text, all motion presets, and true transparent PNG export', async ({page}) => {
+  await page.goto('/');await page.getByRole('button',{name:'Style',exact:true}).click();await page.getByRole('button',{name:'Custom',exact:true}).click();await page.getByLabel('Custom characters').fill('HELLO');
+  await page.getByRole('button',{name:'TXT',exact:true}).click();let event=page.waitForEvent('download');await page.getByRole('button',{name:'Download TXT'}).click();const text=await fs.readFile((await (await event).path())!,'utf8');expect(text).toMatch(/^[ HELO\n]+$/);expect(text.trim().length).toBeGreaterThan(100);
+  await page.getByRole('button',{name:'Motion',exact:true}).click();
+  for(const name of ['scatter','attract','ripple']){
+    await page.getByRole('button',{name,exact:true}).click();await expect(page.getByRole('button',{name,exact:true})).toHaveAttribute('aria-pressed','true');
+    const c=page.locator('.canvas-fit>canvas').first();await page.mouse.move(0,0);const b=(await c.boundingBox())!;const before=await c.evaluate((c:HTMLCanvasElement)=>c.toDataURL());await page.mouse.move(b.x+b.width/2,b.y+b.height/2);await page.waitForTimeout(200);expect(await c.evaluate((c:HTMLCanvasElement)=>c.toDataURL())).not.toBe(before);
+  }
+  await page.getByRole('button',{name:'HTML',exact:true}).click();event=page.waitForEvent('download');await page.getByRole('button',{name:'Download HTML'}).click();const html=await fs.readFile((await (await event).path())!,'utf8');expect(html).toContain('motion:"ripple"');const exported=await page.context().newPage();const errors:string[]=[];exported.on('pageerror',e=>errors.push(e.message));await exported.route('**/*',r=>r.abort());await exported.setContent(html);await exported.waitForTimeout(150);expect(errors).toEqual([]);await exported.close();
+  await page.getByRole('button',{name:'PNG',exact:true}).click();
+  for(const transparent of [true,false]) {
+    await page.getByLabel('Transparent background',{exact:true}).setChecked(transparent);event=page.waitForEvent('download');await page.getByRole('button',{name:'Download PNG'}).click();const bytes=await fs.readFile((await (await event).path())!);
+    const result=await page.evaluate(async data=>{const image=new Image();image.src=data;await image.decode();const c=document.createElement('canvas');c.width=image.width;c.height=image.height;const ctx=c.getContext('2d')!;ctx.drawImage(image,0,0);const pixels=ctx.getImageData(0,0,c.width,c.height).data;let empty=0,ink=0;for(let i=3;i<pixels.length;i+=4){if(pixels[i]===0)empty++;if(pixels[i]>0)ink++;}return {empty,ink};},`data:image/png;base64,${bytes.toString('base64')}`);
+    expect(result.ink).toBeGreaterThan(0);if(transparent)expect(result.empty).toBeGreaterThan(0);else expect(result.empty).toBe(0);
+  }
+  await page.setViewportSize({width:390,height:844});await page.getByRole('button',{name:'Style',exact:true}).click();expect(await page.evaluate(()=>document.documentElement.scrollHeight-innerHeight)).toBe(0);expect(await page.locator('.settings-content').evaluate(e=>e.scrollHeight-e.clientHeight)).toBeLessThanOrEqual(1);
+});
