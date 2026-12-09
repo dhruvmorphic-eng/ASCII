@@ -68,3 +68,9 @@ The visual treatment follows a restrained paper interface: lowercase text contro
 The application source is licensed under the [MIT License](LICENSE), copyright © 2026 Dhruv Pradeep.
 
 Third-party dependencies and downloaded model weights retain their respective licenses. The bundled Manrope font is licensed under the [SIL Open Font License 1.1](public/licenses/Manrope-OFL.txt); its notice is included in the deployed site.
+
+### ASCII over an image
+
+In **Image → Composition**, choose **Over image** to place the characters on the current image (or the cropped subject if background removal is enabled). **Image visibility** blends the image against the paper background; **Soften image** smooths its detail while keeping characters sharp. Choose a contrasting ink under Style—for example a bright yellow for a blue/orange photo. Static and interactive previews share the same composition.
+
+Normal PNG exports include the image underneath. Standalone HTML embeds it and works offline with the selected motion preset. TXT remains characters only. **Transparent background** PNG deliberately omits both the image and paper, exporting only the characters. Underlays are capped at 1600 pixels on their longest edge and prepared/cached only when the source or softness changes; processing remains local.

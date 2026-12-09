@@ -117,3 +117,23 @@ test('custom text, all motion presets, and true transparent PNG export', async (
   }
   await page.setViewportSize({width:390,height:844});await page.getByRole('button',{name:'Style',exact:true}).click();expect(await page.evaluate(()=>document.documentElement.scrollHeight-innerHeight)).toBe(0);expect(await page.locator('.settings-content').evaluate(e=>e.scrollHeight-e.clientHeight)).toBeLessThanOrEqual(1);
 });
+test('image underlay matches preview and exports, with optional characters-only PNG', async ({page}) => {
+  await page.goto('/');
+  await page.locator('input[type=file]').setInputFiles({name:'overlay.svg',mimeType:'image/svg+xml',buffer:Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="400" height="300"><rect width="400" height="300" fill="#1256ab"/><rect x="100" y="80" width="200" height="140" fill="#ffa000"/></svg>')});
+  await expect(page.locator('.filename')).toHaveText('overlay.svg');
+  const canvas=page.locator('.canvas-fit>canvas').first();
+  const corner=()=>canvas.evaluate((c:HTMLCanvasElement)=>[...c.getContext('2d')!.getImageData(0,0,1,1).data]);
+  const plain=await corner();await page.getByRole('button',{name:'Over image',exact:true}).click();await expect.poll(corner).toEqual([18,86,171,255]);
+  await page.getByLabel('Image visibility',{exact:true}).fill('0');await expect.poll(corner).toEqual(plain);await page.getByLabel('Image visibility',{exact:true}).fill('100');
+  const sharp=await canvas.evaluate((c:HTMLCanvasElement)=>c.toDataURL());await page.getByLabel('Soften image',{exact:true}).check();await expect.poll(()=>canvas.evaluate((c:HTMLCanvasElement)=>c.toDataURL())).not.toBe(sharp);await page.getByLabel('Soften image',{exact:true}).uncheck();
+  for(const transparent of [false,true]) {
+    await page.getByLabel('Transparent background',{exact:true}).setChecked(transparent);const event=page.waitForEvent('download');await page.getByRole('button',{name:'Download PNG'}).click();const bytes=await fs.readFile((await (await event).path())!);
+    const pixel=await page.evaluate(async data=>{const image=new Image();image.src=data;await image.decode();const c=document.createElement('canvas');c.width=image.width;c.height=image.height;const ctx=c.getContext('2d')!;ctx.drawImage(image,0,0);return [...ctx.getImageData(0,0,1,1).data];},`data:image/png;base64,${bytes.toString('base64')}`);
+    if(transparent)expect(pixel[3]).toBe(0);else expect(pixel).toEqual([18,86,171,255]);
+  }
+  await page.getByRole('button',{name:'HTML',exact:true}).click();const event=page.waitForEvent('download');await page.getByRole('button',{name:'Download HTML'}).click();const html=await fs.readFile((await (await event).path())!,'utf8');expect(html).toContain('data:image/png;base64,');const exported=await page.context().newPage();await exported.route('**/*',r=>r.abort());await exported.setContent(html);await expect.poll(()=>exported.locator('canvas').evaluate((c:HTMLCanvasElement)=>[...c.getContext('2d')!.getImageData(0,0,1,1).data])).toEqual([18,86,171,255]);await exported.close();
+  await page.getByRole('button',{name:'PNG',exact:true}).click();
+  for(const [width,height] of [[1366,768],[390,844]]) {await page.setViewportSize({width,height});expect(await page.evaluate(()=>document.documentElement.scrollHeight-innerHeight)).toBe(0);expect(await page.locator('.settings-content').evaluate(e=>e.scrollHeight-e.clientHeight)).toBeLessThanOrEqual(1);}
+  await page.setViewportSize({width:1440,height:1100});
+  await page.getByRole('button',{name:'ASCII only',exact:true}).click();await expect.poll(corner).toEqual(plain);
+});
