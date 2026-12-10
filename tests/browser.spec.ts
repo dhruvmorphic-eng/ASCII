@@ -104,11 +104,11 @@ test('custom text, all motion presets, and true transparent PNG export', async (
   await page.goto('/');await page.getByRole('button',{name:'Style',exact:true}).click();await page.getByRole('button',{name:'Custom',exact:true}).click();await page.getByLabel('Custom characters').fill('HELLO');
   await page.getByRole('button',{name:'TXT',exact:true}).click();let event=page.waitForEvent('download');await page.getByRole('button',{name:'Download TXT'}).click();const text=await fs.readFile((await (await event).path())!,'utf8');expect(text).toMatch(/^[ HELO\n]+$/);expect(text.trim().length).toBeGreaterThan(100);
   await page.getByRole('button',{name:'Motion',exact:true}).click();
-  for(const name of ['scatter','attract','ripple']){
+  for(const name of ['scatter','attract','ripple','wake']){
     await page.getByRole('button',{name,exact:true}).click();await expect(page.getByRole('button',{name,exact:true})).toHaveAttribute('aria-pressed','true');
     const c=page.locator('.canvas-fit>canvas').first();await page.mouse.move(0,0);const b=(await c.boundingBox())!;const before=await c.evaluate((c:HTMLCanvasElement)=>c.toDataURL());await page.mouse.move(b.x+b.width/2,b.y+b.height/2);await page.waitForTimeout(200);expect(await c.evaluate((c:HTMLCanvasElement)=>c.toDataURL())).not.toBe(before);
   }
-  await page.getByRole('button',{name:'HTML',exact:true}).click();event=page.waitForEvent('download');await page.getByRole('button',{name:'Download HTML'}).click();const html=await fs.readFile((await (await event).path())!,'utf8');expect(html).toContain('motion:"ripple"');const exported=await page.context().newPage();const errors:string[]=[];exported.on('pageerror',e=>errors.push(e.message));await exported.route('**/*',r=>r.abort());await exported.setContent(html);await exported.waitForTimeout(150);expect(errors).toEqual([]);await exported.close();
+  await page.getByRole('button',{name:'HTML',exact:true}).click();event=page.waitForEvent('download');await page.getByRole('button',{name:'Download HTML'}).click();const html=await fs.readFile((await (await event).path())!,'utf8');expect(html).toContain('motion:"wake"');const exported=await page.context().newPage();const errors:string[]=[];exported.on('pageerror',e=>errors.push(e.message));await exported.route('**/*',r=>r.abort());await exported.setContent(html);await exported.waitForTimeout(150);expect(errors).toEqual([]);await exported.close();
   await page.getByRole('button',{name:'PNG',exact:true}).click();
   for(const transparent of [true,false]) {
     await page.getByLabel('Transparent background',{exact:true}).setChecked(transparent);event=page.waitForEvent('download');await page.getByRole('button',{name:'Download PNG'}).click();const bytes=await fs.readFile((await (await event).path())!);
@@ -136,4 +136,23 @@ test('image underlay matches preview and exports, with optional characters-only 
   for(const [width,height] of [[1366,768],[390,844]]) {await page.setViewportSize({width,height});expect(await page.evaluate(()=>document.documentElement.scrollHeight-innerHeight)).toBe(0);expect(await page.locator('.settings-content').evaluate(e=>e.scrollHeight-e.clientHeight)).toBeLessThanOrEqual(1);}
   await page.setViewportSize({width:1440,height:1100});
   await page.getByRole('button',{name:'ASCII only',exact:true}).click();await expect.poll(corner).toEqual(plain);
+});
+
+test('wake fits mobile, reacts to press and touch drag, and respects reduced motion', async ({page}) => {
+  await page.setViewportSize({width:390,height:844});
+  await page.emulateMedia({reducedMotion:'reduce'});await page.goto('/');
+  await page.getByRole('button',{name:'Motion',exact:true}).click();
+  await page.getByRole('button',{name:'wake',exact:true}).click();
+  await expect(page.getByRole('button',{name:'Enable motion for this preview'})).toBeVisible();
+  await page.getByRole('button',{name:'Enable motion for this preview'}).click();
+  await expect(page.getByLabel('Trail length',{exact:true})).toBeVisible();
+  expect(await page.evaluate(()=>document.documentElement.scrollHeight-innerHeight)).toBe(0);
+  expect(await page.locator('.settings-content').evaluate(e=>e.scrollHeight-e.clientHeight)).toBeLessThanOrEqual(1);
+  const canvas=page.locator('.canvas-fit>canvas').first();const box=(await canvas.boundingBox())!;
+  const before=await canvas.evaluate((c:HTMLCanvasElement)=>c.toDataURL());
+  await page.mouse.click(box.x+box.width/2,box.y+box.height/2);
+  await canvas.dispatchEvent('pointermove',{pointerId:1,pointerType:'touch',buttons:1,clientX:box.x+box.width*0.6,clientY:box.y+box.height/2});
+  await page.waitForTimeout(100);
+  expect(await canvas.evaluate((c:HTMLCanvasElement)=>c.toDataURL())).not.toBe(before);
+  await canvas.dispatchEvent('pointerup',{pointerId:1,pointerType:'touch'});
 });

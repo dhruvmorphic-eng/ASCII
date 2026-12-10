@@ -14,7 +14,7 @@ const advance=${step.toString()};
 const mount=${mountPlayer.toString()};
 const canvas=document.querySelector('canvas'),button=document.querySelector('button');
 let enabled=!matchMedia('(prefers-reduced-motion: reduce)').matches,cleanup;
-function start(){if(cleanup)cleanup();canvas.style.touchAction=enabled?'none':'auto';cleanup=mount(canvas,grid,{interactive:enabled,radius:${settings.radius},strength:${settings.strength},motion:${JSON.stringify(settings.motion)}},draw,create,advance);button.textContent=enabled?'Pause interaction':'Enable interaction';}
+function start(){if(cleanup)cleanup();canvas.style.touchAction=enabled?'none':'auto';cleanup=mount(canvas,grid,{interactive:enabled,radius:${settings.radius},strength:${settings.strength},motion:${JSON.stringify(settings.motion)},trail:${settings.trail}},draw,create,advance);button.textContent=enabled?'Pause interaction':'Enable interaction';}
 button.addEventListener('click',()=>{enabled=!enabled;start()});start();
 </script></html>`;
 }

@@ -26,3 +26,16 @@ test('motion presets are distinct, finite, and return after the cursor leaves', 
   for(const preset of ['scatter','attract','ripple'] as const){const positions=createPositions(grid);for(let n=0;n<30;n++)step(grid,positions,{x:4,y:8},100,65,16.667,preset,n*16.667);assert.ok([...positions].every(Number.isFinite));results.push(positions[0]);for(let n=0;n<500;n++)step(grid,positions,null,100,65,16.667,preset,n*16.667);assert.equal(positions[0],0);assert.equal(positions[1],0);assert.ok(htmlOutput(grid,{...defaults,motion:preset}).includes(`motion:"${preset}"`));}
   assert.equal(new Set(results).size,3);
 });
+test('wake bridges fast pointer movement, cools completely, and sends a ring without a pointer', () => {
+  const positions = createPositions(grid);
+  const state: import('../src/animation.ts').WakeState = { heat: new Float32Array(4), previous: {x:-100,y:8}, ring:null, trail:0.2 };
+  step(grid,positions,{x:100,y:8},30,65,16.667,'wake',0,state);
+  assert.ok(state.heat[0] > 0.9); assert.equal(state.heat[1],0);
+  for(let i=0;i<500;i++) step(grid,positions,null,30,65,16.667,'wake',i*16.667,state);
+  assert.ok([...state.heat].every(v=>v===0));assert.equal(positions[0],0);
+  state.ring={x:4,y:8,time:9000};
+  assert.ok(step(grid,positions,null,30,65,16.667,'wake',9020,state));
+  assert.ok(state.heat[2]>0);assert.ok([...positions].every(Number.isFinite));
+  for(let i=0;i<500;i++) step(grid,positions,null,30,65,16.667,'wake',9020+i*16.667,state);
+  assert.equal(state.ring,null);assert.ok([...state.heat].every(v=>v===0));
+});
